@@ -70,25 +70,30 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  const id = nanoid();
-  const shortCode = isDynamic ? nanoid(8) : null;
+  try {
+    const id = nanoid();
+    const shortCode = isDynamic ? nanoid(8) : null;
 
-  await db.insert(qrCodes).values({
-    id,
-    userId,
-    name,
-    content,
-    type: isDynamic ? "dynamic" : "static",
-    shortCode,
-    destinationUrl: isDynamic ? destinationUrl : null,
-    designConfig: designConfig ?? {},
-    folderId: folderId ?? null,
-  });
+    await db.insert(qrCodes).values({
+      id,
+      userId,
+      name,
+      content,
+      type: isDynamic ? "dynamic" : "static",
+      shortCode,
+      destinationUrl: isDynamic ? destinationUrl : null,
+      designConfig: designConfig ?? {},
+      folderId: folderId ?? null,
+    });
 
-  const [created] = await db
-    .select()
-    .from(qrCodes)
-    .where(eq(qrCodes.id, id));
+    const [created] = await db
+      .select()
+      .from(qrCodes)
+      .where(eq(qrCodes.id, id));
 
-  return NextResponse.json({ code: created }, { status: 201 });
+    return NextResponse.json({ code: created }, { status: 201 });
+  } catch (err) {
+    console.error("[POST /api/qr]", err);
+    return NextResponse.json({ error: "Failed to save QR code" }, { status: 500 });
+  }
 }

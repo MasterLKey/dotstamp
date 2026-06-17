@@ -84,6 +84,29 @@ export async function GET(req: NextRequest, { params }: { params: Params }) {
     .groupBy(scans.os)
     .orderBy(desc(sql`COUNT(*)`));
 
+  // Scan by hour of day (0-23, UTC)
+  const hourlyScans = await db
+    .select({
+      hour: sql<number>`EXTRACT(HOUR FROM ${scans.scannedAt})::int`.as("hour"),
+      count: sql<number>`COUNT(*)`.as("count"),
+    })
+    .from(scans)
+    .where(and(eq(scans.qrCodeId, qrId), gte(scans.scannedAt, since)))
+    .groupBy(sql`EXTRACT(HOUR FROM ${scans.scannedAt})`)
+    .orderBy(sql`EXTRACT(HOUR FROM ${scans.scannedAt})`);
+
+  // Browser breakdown (top 8)
+  const browserBreakdown = await db
+    .select({
+      browser: scans.browser,
+      count: sql<number>`COUNT(*)`.as("count"),
+    })
+    .from(scans)
+    .where(and(eq(scans.qrCodeId, qrId), gte(scans.scannedAt, since)))
+    .groupBy(scans.browser)
+    .orderBy(desc(sql`COUNT(*)`))
+    .limit(8);
+
   // Total unique scans (by ipHash)
   const [totals] = await db
     .select({
@@ -113,5 +136,7 @@ export async function GET(req: NextRequest, { params }: { params: Params }) {
     deviceBreakdown,
     countryBreakdown,
     osBreakdown,
+    hourlyScans,
+    browserBreakdown,
   });
 }

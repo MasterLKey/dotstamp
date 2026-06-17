@@ -15,12 +15,12 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "qr_maker — Beautiful QR codes that work forever",
+  title: "Dotstamp — Beautiful QR codes that work forever",
   description:
     "Design-first QR codes for small businesses. Beautiful customisation, honest pricing, and a guarantee that your codes keep working even if you downgrade.",
   openGraph: {
-    title: "qr_maker — Beautiful QR codes that work forever",
-    description: "Design-first QR codes for small businesses.",
+    title: "Dotstamp — Beautiful QR codes that work forever",
+    description: "Design-first QR codes for small businesses. Your brand, stamped in dots.",
     type: "website",
   },
 };

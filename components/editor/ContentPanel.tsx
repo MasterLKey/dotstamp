@@ -25,6 +25,8 @@ const CONTENT_TYPES: { value: QrContentType; label: string }[] = [
   { value: "tiktok", label: "TikTok" },
   { value: "facebook", label: "Facebook" },
   { value: "linkedin", label: "LinkedIn" },
+  { value: "app_store", label: "App Store (iOS)" },
+  { value: "play_store", label: "Play Store (Android)" },
   { value: "location", label: "Location" },
   { value: "text", label: "Plain Text" },
 ];
@@ -37,15 +39,22 @@ export function ContentPanel() {
 
   function handleTypeChange(type: QrContentType) {
     switch (type) {
-      case "url": setContent({ type: "url", url: "" }); break;
-      case "text": setContent({ type: "text", text: "" }); break;
-      case "phone": setContent({ type: "phone", phone: "" }); break;
-      case "email": setContent({ type: "email", to: "" }); break;
-      case "sms": setContent({ type: "sms", phone: "" }); break;
-      case "wifi": setContent({ type: "wifi", ssid: "", password: "", encryption: "WPA", hidden: false }); break;
-      case "vcard": setContent({ type: "vcard", firstName: "", lastName: "" }); break;
+      case "url":      setContent({ type: "url", url: "" }); break;
+      case "text":     setContent({ type: "text", text: "" }); break;
+      case "phone":    setContent({ type: "phone", phone: "" }); break;
+      case "email":    setContent({ type: "email", to: "" }); break;
+      case "sms":      setContent({ type: "sms", phone: "" }); break;
+      case "wifi":     setContent({ type: "wifi", ssid: "", password: "", encryption: "WPA", hidden: false }); break;
+      case "vcard":    setContent({ type: "vcard", firstName: "", lastName: "" }); break;
       case "location": setContent({ type: "location", lat: 0, lng: 0 }); break;
-      default: setContent({ type: "url", url: "" });
+      case "whatsapp": setContent({ type: "whatsapp", phone: "" }); break;
+      case "instagram":setContent({ type: "instagram", username: "" }); break;
+      case "tiktok":   setContent({ type: "tiktok", username: "" }); break;
+      case "facebook": setContent({ type: "facebook", page: "" }); break;
+      case "linkedin": setContent({ type: "linkedin", profile: "" }); break;
+      case "app_store":  setContent({ type: "app_store", url: "" }); break;
+      case "play_store": setContent({ type: "play_store", url: "" }); break;
+      default:         setContent({ type: "url", url: "" });
     }
   }
 
@@ -297,6 +306,98 @@ function ContentFields() {
               />
             </div>
           </div>
+        </div>
+      );
+
+    case "whatsapp":
+      return (
+        <div className="space-y-2">
+          <Label>WhatsApp Number</Label>
+          <Input
+            type="tel"
+            value={content.phone ?? ""}
+            onChange={(e) => setContent({ ...content, phone: e.target.value })}
+            placeholder="+44 7700 900000"
+          />
+          <p className="text-xs text-muted-foreground">Include country code. Scanning opens a WhatsApp chat.</p>
+        </div>
+      );
+
+    case "instagram":
+      return (
+        <div className="space-y-2">
+          <Label>Instagram Username</Label>
+          <Input
+            value={content.username ?? ""}
+            onChange={(e) => setContent({ ...content, username: e.target.value })}
+            placeholder="yourhandle"
+          />
+          <p className="text-xs text-muted-foreground">Without the @ symbol.</p>
+        </div>
+      );
+
+    case "tiktok":
+      return (
+        <div className="space-y-2">
+          <Label>TikTok Username</Label>
+          <Input
+            value={content.username ?? ""}
+            onChange={(e) => setContent({ ...content, username: e.target.value })}
+            placeholder="yourhandle"
+          />
+          <p className="text-xs text-muted-foreground">Without the @ symbol.</p>
+        </div>
+      );
+
+    case "facebook":
+      return (
+        <div className="space-y-2">
+          <Label>Facebook Page Name or ID</Label>
+          <Input
+            value={content.page ?? ""}
+            onChange={(e) => setContent({ ...content, page: e.target.value })}
+            placeholder="YourPageName"
+          />
+          <p className="text-xs text-muted-foreground">The part after facebook.com/</p>
+        </div>
+      );
+
+    case "linkedin":
+      return (
+        <div className="space-y-2">
+          <Label>LinkedIn Profile</Label>
+          <Input
+            value={content.profile ?? ""}
+            onChange={(e) => setContent({ ...content, profile: e.target.value })}
+            placeholder="your-name"
+          />
+          <p className="text-xs text-muted-foreground">The part after linkedin.com/in/</p>
+        </div>
+      );
+
+    case "app_store":
+      return (
+        <div className="space-y-2">
+          <Label>App Store URL</Label>
+          <Input
+            type="url"
+            value={content.url}
+            onChange={(e) => setContent({ ...content, url: e.target.value })}
+            placeholder="https://apps.apple.com/app/..."
+          />
+        </div>
+      );
+
+    case "play_store":
+      return (
+        <div className="space-y-2">
+          <Label>Google Play URL</Label>
+          <Input
+            type="url"
+            value={content.url}
+            onChange={(e) => setContent({ ...content, url: e.target.value })}
+            placeholder="https://play.google.com/store/apps/..."
+          />
         </div>
       );
 

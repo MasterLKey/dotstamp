@@ -3,13 +3,13 @@
 import { useEffect, useRef } from "react";
 import QRCodeStyling from "qr-code-styling";
 import { useEditorStore } from "@/store/editor";
-import { encodeContent } from "@/lib/qr/content";
+import { encodeContent, getRedirectUrl } from "@/lib/qr/content";
 import type { QrDesignConfig } from "@/lib/qr/types";
 
-function buildQrOptions(content: string, design: QrDesignConfig) {
+function buildQrOptions(content: string, design: QrDesignConfig, size = 300) {
   return {
-    width: 300,
-    height: 300,
+    width: size,
+    height: size,
     data: content || "https://qrmaker.io",
     margin: design.margin,
     dotsOptions: {
@@ -50,9 +50,13 @@ function buildQrOptions(content: string, design: QrDesignConfig) {
 export function QrPreview() {
   const containerRef = useRef<HTMLDivElement>(null);
   const qrRef = useRef<QRCodeStyling | null>(null);
-  const { content, design } = useEditorStore();
+  const { content, design, isDynamic, destinationUrl } = useEditorStore();
 
-  const encodedContent = encodeContent(content);
+  // Dynamic codes encode the redirect URL, not the destination directly.
+  // Use a placeholder shortcode in the editor preview — the real one is generated on save.
+  const encodedContent = isDynamic
+    ? getRedirectUrl("preview")
+    : encodeContent(content);
 
   useEffect(() => {
     if (!containerRef.current) return;
@@ -67,14 +71,56 @@ export function QrPreview() {
     }
   }, [encodedContent, design]);
 
+  const frame = design.frame;
+
   return (
     <div className="flex flex-col items-center gap-4">
-      <div
-        ref={containerRef}
-        className="rounded-2xl overflow-hidden shadow-lg bg-white p-4"
-        style={{ width: 300, height: 300 }}
-      />
-      <p className="text-xs text-muted-foreground">Live preview</p>
+      <div className="rounded-2xl overflow-hidden shadow-lg" style={{ lineHeight: 0 }}>
+        {frame && frame.position === "top" && (
+          <div
+            className="flex items-center justify-center px-3"
+            style={{
+              backgroundColor: frame.backgroundColor,
+              color: frame.color,
+              fontFamily: frame.fontFamily,
+              fontSize: frame.fontSize,
+              fontWeight: 600,
+              height: 48,
+              width: 300,
+            }}
+          >
+            {frame.text || "Scan me"}
+          </div>
+        )}
+        <div
+          ref={containerRef}
+          style={{ width: 300, height: 300 }}
+        />
+        {frame && frame.position === "bottom" && (
+          <div
+            className="flex items-center justify-center px-3"
+            style={{
+              backgroundColor: frame.backgroundColor,
+              color: frame.color,
+              fontFamily: frame.fontFamily,
+              fontSize: frame.fontSize,
+              fontWeight: 600,
+              height: 48,
+              width: 300,
+            }}
+          >
+            {frame.text || "Scan me"}
+          </div>
+        )}
+      </div>
+      <p className="text-xs text-muted-foreground">
+        {isDynamic ? "Preview — encodes your redirect URL" : "Live preview"}
+      </p>
+      {isDynamic && destinationUrl && (
+        <p className="text-xs text-muted-foreground">
+          → <span className="font-mono">{destinationUrl}</span>
+        </p>
+      )}
     </div>
   );
 }

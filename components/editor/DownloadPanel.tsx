@@ -1,27 +1,55 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import QRCodeStyling from "qr-code-styling";
 import { useEditorStore } from "@/store/editor";
 import { encodeContent } from "@/lib/qr/content";
 import { buildQrOptions } from "./QrPreview";
+import { composeQrWithFrame } from "@/lib/qr/frame";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Download, Save } from "lucide-react";
 import { toast } from "sonner";
 
 type FileExt = "png" | "svg" | "jpeg";
+interface Folder { id: string; name: string }
 
 export function DownloadPanel() {
   const { content, design, name, isDynamic, destinationUrl, setDesign } = useEditorStore();
   const [format, setFormat] = useState<FileExt>("png");
   const [saving, setSaving] = useState(false);
+  const [folders, setFolders] = useState<Folder[]>([]);
+  const [selectedFolder, setSelectedFolder] = useState<string>("none");
+
+  useEffect(() => {
+    fetch("/api/folders")
+      .then((r) => r.json())
+      .then((d: { folders?: Folder[] }) => setFolders(d.folders ?? []))
+      .catch(() => {});
+  }, []);
 
   const encodedContent = encodeContent(content);
 
   async function handleDownload() {
-    const options = buildQrOptions(encodedContent, { ...design, width: design.width });
+    // If a frame is set, composite via canvas (PNG only). Otherwise use qr-code-styling native download.
+    if (design.frame && format !== "svg") {
+      const dataUrl = await composeQrWithFrame(encodedContent, design, design.frame, design.width);
+      const link = document.createElement("a");
+      link.download = `${name || "qr-code"}.png`;
+      link.href = dataUrl;
+      link.click();
+      return;
+    }
+
+    const options = buildQrOptions(encodedContent, design, design.width);
     const qr = new QRCodeStyling(options);
     await qr.download({ name: name || "qr-code", extension: format });
   }
@@ -38,12 +66,13 @@ export function DownloadPanel() {
           designConfig: design,
           isDynamic,
           destinationUrl: isDynamic ? destinationUrl : undefined,
+          folderId: selectedFolder === "none" ? undefined : selectedFolder,
         }),
       });
 
       if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.error ?? "Save failed");
+        const err = await res.json().catch(() => ({})) as { error?: string };
+        throw new Error(err.error ?? `Save failed (${res.status})`);
       }
 
       toast.success("QR code saved to your dashboard");
@@ -93,9 +122,28 @@ export function DownloadPanel() {
         {format === "svg" && (
           <p className="text-xs text-muted-foreground">
             Vector format — scales to any size without quality loss. Great for print.
+            {design.frame ? " Note: frame/CTA text is not included in SVG exports." : ""}
           </p>
         )}
       </section>
+
+      {/* Folder (shown when there are folders) */}
+      {folders.length > 0 && (
+        <section className="space-y-2">
+          <Label className="text-sm font-semibold">Save to Folder</Label>
+          <Select value={selectedFolder} onValueChange={(v) => v !== null && setSelectedFolder(v)}>
+            <SelectTrigger>
+              <SelectValue placeholder="No folder" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="none">No folder</SelectItem>
+              {folders.map((f) => (
+                <SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </section>
+      )}
 
       <div className="flex flex-col gap-3">
         <Button onClick={handleDownload} className="w-full gap-2">

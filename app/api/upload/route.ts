@@ -5,6 +5,12 @@ import { buildKey, getPresignedUploadUrl } from "@/lib/r2";
 const ALLOWED_TYPES = ["image/png", "image/jpeg", "image/svg+xml", "image/webp"];
 const MAX_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
 
+const R2_CONFIGURED =
+  !!process.env.R2_ENDPOINT &&
+  !!process.env.R2_ACCESS_KEY_ID &&
+  !!process.env.R2_SECRET_ACCESS_KEY &&
+  !!process.env.R2_BUCKET;
+
 export async function POST(req: NextRequest) {
   const { userId } = await auth();
   if (!userId) {
@@ -25,8 +31,17 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "File too large (max 5 MB)" }, { status: 400 });
   }
 
-  const key = buildKey("logos", userId, filename);
-  const uploadUrl = await getPresignedUploadUrl(key, contentType);
+  // When R2 isn't configured (local dev), signal the client to use a local blob URL
+  if (!R2_CONFIGURED) {
+    return NextResponse.json({ localFallback: true });
+  }
 
-  return NextResponse.json({ uploadUrl, key });
+  try {
+    const key = buildKey("logos", userId, filename);
+    const uploadUrl = await getPresignedUploadUrl(key, contentType);
+    return NextResponse.json({ uploadUrl, key });
+  } catch (err) {
+    console.error("[upload] R2 presign failed:", err);
+    return NextResponse.json({ error: "Storage not available" }, { status: 503 });
+  }
 }

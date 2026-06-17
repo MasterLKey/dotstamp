@@ -8,6 +8,19 @@ import type {
 } from "./types";
 
 /**
+ * Returns the redirect URL that gets baked into a dynamic QR code.
+ * Points to NEXT_PUBLIC_REDIRECT_BASE_URL in production (the Cloudflare Worker domain)
+ * or localhost in development.
+ */
+export function getRedirectUrl(shortCode: string): string {
+  const base =
+    process.env.NEXT_PUBLIC_REDIRECT_BASE_URL ||
+    process.env.NEXT_PUBLIC_APP_URL ||
+    "http://localhost:3000";
+  return `${base}/r/${shortCode}`;
+}
+
+/**
  * Encode structured content into the string that gets embedded in the QR code.
  */
 export function encodeContent(content: QrContent): string {

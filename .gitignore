@@ -30,7 +30,8 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files — secrets never committed; .env holds only non-sensitive config
+# env files — use .env.example for reference; never commit real values
+.env
 .env.local
 .env.production
 Thumbs.db

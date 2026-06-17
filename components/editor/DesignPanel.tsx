@@ -3,6 +3,7 @@
 import { HexColorPicker } from "react-colorful";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { Slider } from "@/components/ui/slider";
 import {
   Select,
   SelectContent,
@@ -11,10 +12,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useEditorStore } from "@/store/editor";
-import type { DotType, CornerSquareType, CornerDotType } from "@/lib/qr/types";
+import type { DotType, CornerSquareType, CornerDotType, GradientType } from "@/lib/qr/types";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { LogoUpload } from "./LogoUpload";
+import { FramePanel } from "./FramePanel";
+import { PresetsPanel } from "./PresetsPanel";
 
 const DOT_TYPES: { value: DotType; label: string }[] = [
   { value: "square", label: "Square" },
@@ -23,6 +26,8 @@ const DOT_TYPES: { value: DotType; label: string }[] = [
   { value: "extra-rounded", label: "Extra Rounded" },
   { value: "classy", label: "Classy" },
   { value: "classy-rounded", label: "Classy Rounded" },
+  { value: "diamond", label: "Diamond" },
+  { value: "star", label: "Star" },
 ];
 
 const CORNER_SQUARE_TYPES: { value: CornerSquareType; label: string }[] = [
@@ -58,7 +63,13 @@ function ColorSwatch({
   );
 }
 
-type ColorField = "dotsColor" | "cornersSquareColor" | "cornersDotColor" | "backgroundColor";
+type ColorField =
+  | "dotsColor"
+  | "dotsGradientFrom"
+  | "dotsGradientTo"
+  | "cornersSquareColor"
+  | "cornersDotColor"
+  | "backgroundColor";
 
 export function DesignPanel() {
   const { design, setDesign } = useEditorStore();
@@ -71,6 +82,11 @@ export function DesignPanel() {
 
   return (
     <div className="space-y-6 p-4">
+      {/* Brand Presets */}
+      <PresetsPanel />
+
+      <hr className="border-border" />
+
 
       {/* Body / Dot Style */}
       <section className="space-y-3">
@@ -114,6 +130,155 @@ export function DesignPanel() {
             color={design.dotsColor}
             onChange={(c) => setDesign({ dotsColor: c })}
           />
+        )}
+
+        {/* Gradient toggle */}
+        <div className="flex items-center gap-3 pt-1">
+          <Switch
+            id="dots-gradient"
+            checked={!!design.dotsGradient}
+            onCheckedChange={(on) => {
+              if (on) {
+                setDesign({
+                  dotsGradient: {
+                    type: "linear",
+                    rotation: 0,
+                    colorStops: [
+                      { offset: 0, color: design.dotsColor },
+                      { offset: 1, color: "#6366f1" },
+                    ],
+                  },
+                });
+              } else {
+                setDesign({ dotsGradient: undefined });
+              }
+            }}
+          />
+          <Label htmlFor="dots-gradient" className="text-sm">Gradient</Label>
+        </div>
+
+        {design.dotsGradient && (
+          <div className="space-y-3 rounded-lg border p-3">
+            {/* Gradient type */}
+            <div className="flex gap-2">
+              {(["linear", "radial"] as GradientType[]).map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  onClick={() => {
+                    if (!design.dotsGradient) return;
+                    setDesign({
+                      dotsGradient: { ...design.dotsGradient, type: t },
+                    });
+                  }}
+                  className={cn(
+                    "flex-1 text-xs py-1.5 rounded-md border transition-colors",
+                    design.dotsGradient?.type === t
+                      ? "border-primary bg-primary/10 text-primary font-medium"
+                      : "border-border hover:bg-muted"
+                  )}
+                >
+                  {t.charAt(0).toUpperCase() + t.slice(1)}
+                </button>
+              ))}
+            </div>
+
+            {/* Start colour */}
+            <div className="space-y-1.5">
+              <Label className="text-xs text-muted-foreground">Start colour</Label>
+              <div className="flex gap-2 items-center">
+                <button
+                  type="button"
+                  className="w-7 h-7 rounded-full border-2 border-primary shadow"
+                  style={{ backgroundColor: design.dotsGradient.colorStops[0]?.color ?? "#000" }}
+                  onClick={() =>
+                    setActiveColorField(
+                      activeColorField === "dotsGradientFrom" ? null : "dotsGradientFrom"
+                    )
+                  }
+                />
+                <span className="text-xs font-mono text-muted-foreground">
+                  {design.dotsGradient.colorStops[0]?.color ?? "#000000"}
+                </span>
+              </div>
+              {activeColorField === "dotsGradientFrom" && (
+                <HexColorPicker
+                  color={design.dotsGradient.colorStops[0]?.color ?? "#000"}
+                  onChange={(c) =>
+                    setDesign({
+                      dotsGradient: {
+                        ...design.dotsGradient!,
+                        colorStops: [
+                          { offset: 0, color: c },
+                          design.dotsGradient!.colorStops[1] ?? { offset: 1, color: "#6366f1" },
+                        ],
+                      },
+                    })
+                  }
+                />
+              )}
+            </div>
+
+            {/* End colour */}
+            <div className="space-y-1.5">
+              <Label className="text-xs text-muted-foreground">End colour</Label>
+              <div className="flex gap-2 items-center">
+                <button
+                  type="button"
+                  className="w-7 h-7 rounded-full border-2 border-primary shadow"
+                  style={{ backgroundColor: design.dotsGradient.colorStops[1]?.color ?? "#6366f1" }}
+                  onClick={() =>
+                    setActiveColorField(
+                      activeColorField === "dotsGradientTo" ? null : "dotsGradientTo"
+                    )
+                  }
+                />
+                <span className="text-xs font-mono text-muted-foreground">
+                  {design.dotsGradient.colorStops[1]?.color ?? "#6366f1"}
+                </span>
+              </div>
+              {activeColorField === "dotsGradientTo" && (
+                <HexColorPicker
+                  color={design.dotsGradient.colorStops[1]?.color ?? "#6366f1"}
+                  onChange={(c) =>
+                    setDesign({
+                      dotsGradient: {
+                        ...design.dotsGradient!,
+                        colorStops: [
+                          design.dotsGradient!.colorStops[0] ?? { offset: 0, color: "#000" },
+                          { offset: 1, color: c },
+                        ],
+                      },
+                    })
+                  }
+                />
+              )}
+            </div>
+
+            {/* Rotation (linear only) */}
+            {design.dotsGradient.type === "linear" && (
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <Label className="text-xs text-muted-foreground">Rotation</Label>
+                  <span className="text-xs text-muted-foreground">{design.dotsGradient.rotation ?? 0}°</span>
+                </div>
+                <Slider
+                  min={0}
+                  max={360}
+                  step={15}
+                  value={[design.dotsGradient.rotation ?? 0]}
+                  onValueChange={(vals) =>
+                    setDesign({
+                      dotsGradient: {
+                        ...design.dotsGradient!,
+                        rotation: Array.isArray(vals) ? (vals[0] ?? 0) : vals,
+                      },
+                    })
+                  }
+                />
+              </div>
+            )}
+          </div>
         )}
       </section>
 
@@ -245,11 +410,33 @@ export function DesignPanel() {
         )}
       </section>
 
+      {/* Quiet Zone / Margin */}
+      <section className="space-y-3">
+        <h3 className="text-sm font-semibold">Quiet Zone</h3>
+        <div className="flex items-center gap-3">
+          <span className="text-xs text-muted-foreground w-8 text-right">{design.margin}</span>
+          <Slider
+            min={0}
+            max={50}
+            step={2}
+            value={[design.margin]}
+            onValueChange={(vals) => setDesign({ margin: Array.isArray(vals) ? (vals[0] ?? 10) : vals })}
+            className="flex-1"
+          />
+        </div>
+        <p className="text-xs text-muted-foreground">
+          White space border around the code. Minimum 4 recommended for reliable scanning.
+        </p>
+      </section>
+
       {/* Logo */}
       <section className="space-y-3">
         <h3 className="text-sm font-semibold">Logo</h3>
         <LogoUpload />
       </section>
+
+      {/* Frame / CTA */}
+      <FramePanel />
     </div>
   );
 }

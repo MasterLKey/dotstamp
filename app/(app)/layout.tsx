@@ -3,8 +3,11 @@ import { QrCode, LayoutDashboard, Settings, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ButtonLink } from "@/components/ui/button-link";
 import { UserButton } from "@clerk/nextjs";
+import { syncUser } from "@/lib/user/sync";
 
-export default function AppLayout({ children }: { children: React.ReactNode }) {
+export default async function AppLayout({ children }: { children: React.ReactNode }) {
+  await syncUser();
+
   return (
     <div className="min-h-screen bg-background flex flex-col">
       {/* Top Nav */}
@@ -12,7 +15,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <div className="max-w-7xl mx-auto px-4 h-14 flex items-center justify-between gap-4">
           <Link href="/dashboard" className="flex items-center gap-2 font-bold text-lg">
             <QrCode className="h-5 w-5 text-primary" />
-            <span>qr_maker</span>
+            <span>Dotstamp</span>
           </Link>
 
           <nav className="hidden md:flex items-center gap-1">

@@ -1,6 +1,6 @@
-# qr_maker
+# Dotstamp
 
-Beautiful QR codes that work forever. Design-first QR code platform for small businesses.
+Your brand, stamped in dots. Design-first QR code platform for small businesses.
 
 ## Stack
 
